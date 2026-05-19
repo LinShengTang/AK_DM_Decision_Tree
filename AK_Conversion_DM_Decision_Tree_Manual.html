@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AK DM 非線性決策樹｜Conversion Patch v1.1</title>
+<style>
+:root{
+  --ink:#172033;--muted:#64748b;--line:#d6e0ee;--orange:#ea580c;--amber:#b45309;--red:#b91c1c;--green:#15803d;--blue:#2563eb;--purple:#7c3aed;--shadow:0 18px 48px rgba(75,38,12,.16);--radius:20px;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);line-height:1.78;background:radial-gradient(circle at 6% 0%,rgba(234,88,12,.22),transparent 28%),radial-gradient(circle at 94% 12%,rgba(180,83,9,.18),transparent 32%),linear-gradient(135deg,#fff7ed,#f8fafc 48%,#ffedd5)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(154,52,18,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(154,52,18,.06) 1px,transparent 1px);background-size:30px 30px}
+nav{position:sticky;top:0;z-index:30;background:rgba(17,24,39,.94);backdrop-filter:blur(14px);border-bottom:3px solid var(--orange);color:#fff}
+.nav-inner{max-width:1200px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:10px 18px;overflow-x:auto}.logo{font-weight:900;white-space:nowrap;margin-right:10px;letter-spacing:-.03em}.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--orange);font-weight:800;white-space:nowrap}
+nav a{color:#fed7aa;text-decoration:none;font-size:13px;padding:7px 9px;border-radius:999px;white-space:nowrap}nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.wrap{max-width:1200px;margin:0 auto;padding:34px 18px 84px;position:relative}
+.hero{padding:46px 36px;border-radius:32px;background:linear-gradient(135deg,rgba(255,250,245,.96),rgba(255,237,213,.88));box-shadow:var(--shadow);border:1px solid rgba(234,88,12,.22);margin-bottom:24px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-120px;top:-120px;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(234,88,12,.20),transparent 68%)}
+.kicker{font-size:13px;color:var(--orange);font-weight:900;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(36px,6vw,66px);line-height:1.02;margin:12px 0 14px;letter-spacing:-.065em;color:#1c1917}.hero p{font-size:18px;color:#57534e;max-width:860px;margin:0}
+.callout{margin-top:22px;border-left:5px solid var(--orange);background:rgba(234,88,12,.08);padding:16px 18px;border-radius:16px;color:#7c2d12;font-weight:800}
+.section{margin-top:36px}.section h2{font-size:30px;margin:0 0 8px;letter-spacing:-.04em;color:#1c1917}.section-desc{margin:0 0 16px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{grid-column:span 6;background:rgba(255,250,245,.94);border:1px solid rgba(180,83,9,.20);border-radius:var(--radius);padding:22px;box-shadow:0 12px 28px rgba(75,38,12,.08)}.card.full{grid-column:span 12}.card.third{grid-column:span 4}
+h3{font-size:20px;margin:0 0 10px;color:#1c1917}ul{margin:8px 0;padding-left:22px}li{margin:5px 0}.small{font-size:13px;color:var(--muted)}
+.good{border-left:5px solid var(--green)}.warn{border-left:5px solid var(--red)}.orange{border-left:5px solid var(--orange)}.amber{border-left:5px solid var(--amber)}.blue{border-left:5px solid var(--blue)}.purple{border-left:5px solid var(--purple)}
+.table-wrap{overflow-x:auto;border-radius:18px;border:1px solid var(--line);background:white;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:800px;background:white}th,td{padding:12px 14px;border-bottom:1px solid #f1e2d3;text-align:left;vertical-align:top;font-size:14px}th{background:#fed7aa;color:#7c2d12;font-weight:900;white-space:nowrap}tr:last-child td{border-bottom:none}
+.code{background:#1c1917;color:#fed7aa;border-radius:14px;padding:15px;overflow-x:auto;font-family:"JetBrains Mono","Consolas",monospace;font-size:13px;line-height:1.7}
+.flowbox{background:white;border:1px solid #fed7aa;border-radius:20px;padding:18px;line-height:1.9;overflow-x:auto}
+.reply{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:14px;color:#7c2d12;font-weight:700}
+.footer{margin-top:48px;padding:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media(max-width:900px){.card,.card.third{grid-column:span 12}.hero{padding:30px 22px}}
+@media print{nav{display:none}body{background:#fff}body:before{display:none}.hero,.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<nav><div class="nav-inner"><div class="logo">AK Creator Monetization</div><div class="badge">DM Decision Tree v1.1</div><a href="#definition">定義</a><a href="#map">總圖</a><a href="#cases">七大情境</a><a href="#safety">安全規則</a><a href="#tools">工具對接</a></div></nav>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">AK Conversion Patch v1.1</div>
+  <h1>DM 不會照劇本走，<br>所以需要非線性決策樹。</h1>
+  <p>Conversion v1.0 有標準五步流程：開場、理解、診斷、方案、行動。但真實 DM 常會中斷：已讀不回、嫌貴、我再想想、現在沒時間、問很多卻不行動。</p>
+  <div class="callout">本模組不是新章節，而是 Conversion 的紅隊補強。目標不是更會逼單，而是更安全地判斷：該追問、該降壓、該補證據、該加溫，還是該退出。</div>
+</section>
+
+<section class="section" id="definition">
+  <h2>1. DM 非線性決策樹是什麼？</h2>
+  <div class="grid">
+    <div class="card good"><h3>一句話定義</h3><p>DM 非線性決策樹是一套對話中斷應對系統，用來判斷 DM 卡在哪裡、對應哪種心理障礙，以及下一步應該追問、降壓、補證據、轉 Stories 加溫、延後追蹤或放棄。</p></div>
+    <div class="card orange"><h3>它不是什麼</h3><ul><li>不是逼單話術。</li><li>不是操控對方。</li><li>不是保證成交。</li><li>不是讓你無限追訊。</li></ul></div>
+  </div>
+</section>
+
+<section class="section" id="map">
+  <h2>2. 非線性流程總圖</h2>
+  <div class="flowbox">
+    <pre>DM 進來
+ ↓
+開場是否回覆？
+ ├─ 否 → 低壓提醒 / Stories 加溫 / 記錄為 weak DM signal
+ └─ 是
+     ↓
+是否願意描述情況？
+ ├─ 否 → 降低問題壓力 / 提供選項式回答
+ └─ 是
+     ↓
+是否能診斷主要障礙？
+ ├─ 否 → 問一個釐清問題，不推方案
+ └─ 是
+     ↓
+提出低門檻下一步
+     ↓
+對方反應：
+ ├─ 已讀不回 → 24h 低壓 follow-up / Stories 加溫
+ ├─ 嫌貴 → 區分預算問題 vs 價值感問題
+ ├─ 我再想想 → 降壓 + 確認真正疑慮
+ ├─ 現在沒時間 → 給延後節點 / 設追蹤日期
+ ├─ 問很多但不動 → 補案例 / 回到 No Trust / No Help
+ ├─ 不適合 → 退出 / 給替代資源
+ └─ 願意下一步 → 行動 / 預約 / 購買 / 加入</pre>
+  </div>
+</section>
+
+<section class="section" id="cases">
+  <h2>3. 七大中斷情境</h2>
+  <div class="grid">
+    <div class="card warn"><h3>1 已讀不回</h3><p>可能是 No Hurry、No Trust、No Help、時機不對或壓力太高。</p><div class="reply">沒關係，你不用現在決定。我先把剛剛提到的重點整理給你：你目前比較像卡在「___」。如果之後想再聊，可以直接回我這句。</div></div>
+    <div class="card amber"><h3>2 嫌貴</h3><p>不一定是沒錢，可能是價值感不足、信任不足或方案不對應。</p><div class="reply">我想先確認一下，你現在主要考量是：A 預算不方便、B 不確定適不適合你、C 不確定能不能解決目前問題。哪一個比較接近？</div></div>
+    <div class="card orange"><h3>3 我再想想</h3><p>通常代表壓力升高、疑慮未解，或需求還沒被確認。</p><div class="reply">完全可以，你不用現在決定。我只想確認一件事：你現在比較需要想的是預算、適不適合你，還是你還不確定自己是否真的需要？</div></div>
+    <div class="card blue"><h3>4 現在沒時間</h3><p>可能是時機不對，或下一步太大。給最小問題，不要逼他長談。</p><div class="reply">可以，那我不佔用你現在的時間。你有空時只要回我：目前最卡你的是「不知道怎麼開始」還是「已經開始但做不出成果」？</div></div>
+    <div class="card purple"><h3>5 問很多但不行動</h3><p>常見是 No Trust / No Help，或資訊太多導致決策疲勞。</p><div class="reply">你問的問題都很合理。但我發現我們現在一直在補資訊，還沒有回到核心判斷：你現在最想先解決的是 A、B 還是 C？</div></div>
+    <div class="card good"><h3>6 只領免費資源不回覆</h3><p>不要立刻推銷，先判斷他是收藏、剛好需要，還是看完仍不知道怎麼開始。</p><div class="reply">這份資料對你來說比較像：A 先收藏之後看、B 剛好解決現在問題、C 看完還是不知道怎麼開始？回一個選項就好。</div></div>
+    <div class="card amber"><h3>7 買低價品但不升級</h3><p>這通常接到 Value Ladder 問題：第 3 / 7 / 14 天要有後端升級設計。</p><div class="reply">你使用到現在，最卡的是「還沒開始用」、「用了但卡住」，還是「想知道下一步怎麼做」？</div></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>4. 決策輸出</h2>
+  <div class="table-wrap">
+    <table><thead><tr><th>狀態</th><th>意思</th></tr></thead><tbody>
+      <tr><td>advance</td><td>可以往下一步行動推進。</td></tr>
+      <tr><td>diagnose</td><td>還需要釐清主要障礙。</td></tr>
+      <tr><td>nurture</td><td>轉入 Stories / 內容加溫。</td></tr>
+      <tr><td>follow_up</td><td>設定一次低壓追蹤。</td></tr>
+      <tr><td>exit</td><td>不適合，不再推進。</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<section class="section" id="safety">
+  <h2>5. 安全規則</h2>
+  <div class="grid">
+    <div class="card warn"><h3>絕對禁止</h3><ul><li>恐嚇式成交</li><li>羞辱對方不行動</li><li>製造不實稀缺</li><li>保證收益 / 保證結果</li><li>連續騷擾式追訊</li><li>用情緒勒索讓對方購買</li></ul></div>
+    <div class="card good"><h3>安全原則</h3><ul><li>每次 follow-up 最多只問一個問題。</li><li>沒回覆不代表可以一直追。</li><li>對方說不適合，就尊重退出。</li><li>防禦時先降壓，不推進。</li><li>成交要建立在適合性確認。</li></ul></div>
+  </div>
+</section>
+
+<section class="section" id="tools">
+  <h2>6. 工具對接</h2>
+  <div class="grid">
+    <div class="card blue"><h3>Hub</h3><p>放在紅隊補強模組，標記為「DM 非線性決策樹｜已讀不回 / 嫌貴 / 推託應對」。</p></div>
+    <div class="card orange"><h3>Conversion Manual</h3><p>Conversion v1.0 補一句：若 DM 對話沒有照標準五步流程前進，請使用本決策樹。</p></div>
+    <div class="card purple"><h3>Screenwriter Pro</h3><p>可加入：中斷情境、可能 5 No's 障礙、安全回覆草稿、追蹤規則。</p></div>
+    <div class="card good"><h3>Performance</h3><p>追蹤 no_reply、price_objection、thinking_reply、follow_up_response、nurture_reactivation。</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>7. 不可誇大的說法</h2>
+  <div class="grid">
+    <div class="card warn"><h3>這套決策樹保證成交</h3><p>錯。它只降低錯誤推進與對話壓力。</p></div>
+    <div class="card warn"><h3>已讀不回一定是沒興趣</h3><p>錯。可能是時機、信任或壓力問題。</p></div>
+    <div class="card warn"><h3>嫌貴就是沒錢</h3><p>錯。常見是價值感或信任不足。</p></div>
+    <div class="card warn"><h3>跟進越多次成交率越高</h3><p>錯。過度追訊會變成騷擾。</p></div>
+  </div>
+</section>
+
+<div class="footer"><strong>AK DM 非線性決策樹 v1.1</strong><br>本模組為 Conversion 補強，不保證成交，不鼓勵壓迫式銷售。目標是安全診斷、低壓回應與正確退出。</div>
+</main>
+</body>
+</html>
